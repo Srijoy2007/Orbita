@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Stress Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            min-width: 150px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+        
+        .status.recording {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .status.analyzing {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        
+        .status.idle {
+            background: #f5f5f5;
+            color: #666;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .results.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .stress-meter {
+            margin: 30px 0;
+        }
+        
+        .stress-level {
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .stress-bar-container {
+            height: 40px;
+            background: #f0f0f0;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .stress-bar {
+            height: 100%;
+            transition: width 1s ease, background 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 15px;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .stress-description {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 1.1em;
+            color: #666;
+        }
+        
+        .indicators {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .indicator {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .indicator-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        
+        .indicator-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .error.show {
+            display: block;
+        }
+
+        .audio-player {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        audio {
+            width: 100%;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 Voice Stress Analyzer</h1>
+        <p class="subtitle">Real-time stress detection from voice patterns</p>
+        
+        <div class="status idle" id="status">
+            Ready to record
+        </div>
+        
+        <div class="controls">
+            <button class="btn-primary" id="startBtn" onclick="startRecording()">
+                🎙️ Start Recording
+            </button>
+            <button class="btn-danger" id="stopBtn" onclick="stopRecording()" disabled>
+                ⏹️ Stop Recording
+            </button>
+        </div>
+        
+        <div class="results" id="results">
+            <div class="stress-meter">
+                <div class="stress-level" id="stressLevel">--</div>
+                <div class="stress-bar-container">
+                    <div class="stress-bar" id="stressBar" style="width: 0%">0%</div>
+                </div>
+                <div class="stress-description" id="stressDesc">-</div>
+            </div>
+            
+            <div class="indicators" id="indicators"></div>
+            
+            <div class="audio-player" id="audioPlayer"></div>
+        </div>
+        
+        <div class="error" id="error"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000';
+        let mediaRecorder;
+        let audioChunks = [];
+        let audioBlob;
+        
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+                
+                mediaRecorder.onstop = async () => {
+                    audioBlob = new Blob(audioChunks, { type: 'audio/wav' });
+                    await analyzeAudio(audioBlob);
+                    
+                    // Stop all tracks
+                    stream.getTracks().forEach(track => track.stop());
+                };
+                
+                mediaRecorder.start();
+                
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('status').className = 'status recording';
+                document.getElementById('status').textContent = '🔴 Recording... Speak naturally';
+                document.getElementById('results').classList.remove('show');
+                
+            } catch (error) {
+                showError('Microphone access denied. Please enable microphone permissions.');
+            }
+        }
+        
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+                document.getElementById('status').className = 'status analyzing';
+                document.getElementById('status').textContent = '🔄 Analyzing voice patterns...';
+            }
+        }
+        
+        async function analyzeAudio(audioBlob) {
+            try {
+                // Convert blob to base64
+                const arrayBuffer = await audioBlob.arrayBuffer();
+                const base64Audio = btoa(String.fromCharCode(...new Uint8Array(arrayBuffer)));
+                
+                // Send to backend
+                const response = await fetch(`${API_URL}/api/realtime/analyze-audio`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        audio: base64Audio
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`API Error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                displayResults(data);
+                
+                // Display audio player
+                const audioUrl = URL.createObjectURL(audioBlob);
+                document.getElementById('audioPlayer').innerHTML = `
+                    <p style="margin-bottom: 10px; color: #666;">Recorded Audio:</p>
+                    <audio controls src="${audioUrl}"></audio>
+                `;
+                
+            } catch (error) {
+                showError(`Analysis failed: ${error.message}. Make sure the backend is running on port 5000.`);
+                document.getElementById('status').className = 'status idle';
+                document.getElementById('status').textContent = 'Ready to record';
+            }
+        }
+        
+        function displayResults(data) {
+            const stressScore = data.stress_score || 0;
+            const indicators = data.indicators || {};
+            
+            // Update status
+            document.getElementById('status').className = 'status idle';
+            document.getElementById('status').textContent = 'Analysis complete!';
+            
+            // Show results
+            document.getElementById('results').classList.add('show');
+            
+            // Update stress meter
+            document.getElementById('stressLevel').textContent = `${stressScore}%`;
+            
+            const stressBar = document.getElementById('stressBar');
+            stressBar.style.width = `${stressScore}%`;
+            stressBar.textContent = `${stressScore}%`;
+            
+            // Color coding
+            if (stressScore < 30) {
+                stressBar.style.background = 'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)';
+                document.getElementById('stressDesc').textContent = 'Low Stress - Voice patterns indicate calm state';
+            } else if (stressScore < 60) {
+                stressBar.style.background = 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)';
+                document.getElementById('stressDesc').textContent = 'Moderate Stress - Voice shows signs of mild tension';
+            } else {
+                stressBar.style.background = 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)';
+                document.getElementById('stressDesc').textContent = 'High Stress - Voice indicates significant stress or anxiety';
+            }
+            
+            // Display indicators
+            const indicatorsHtml = `
+                <div class="indicator">
+                    <div class="indicator-label">Pitch Variance</div>
+                    <div class="indicator-value">${(indicators.pitch_variance || 0).toFixed(1)}</div>
+                </div>
+                <div class="indicator">
+                    <div class="indicator-label">Voice Tremor</div>
+                    <div class="indicator-value">${(indicators.voice_tremor || 0).toFixed(1)}</div>
+                </div>
+                <div class="indicator">
+                    <div class="indicator-label">MFCC Variance</div>
+                    <div class="indicator-value">${(indicators.mfcc_variance || 0).toFixed(1)}</div>
+                </div>
+                <div class="indicator">
+                    <div class="indicator-label">Speech Rate</div>
+                    <div class="indicator-value">${(indicators.tempo || 0).toFixed(0)} BPM</div>
+                </div>
+                <div class="indicator">
+                    <div class="indicator-label">Energy Level</div>
+                    <div class="indicator-value">${(indicators.energy_level || 0).toFixed(1)}</div>
+                </div>
+                <div class="indicator">
+                    <div class="indicator-label">Spectral Centroid</div>
+                    <div class="indicator-value">${(indicators.spectral_centroid || 0).toFixed(1)}</div>
+                </div>
+            `;
+            
+            document.getElementById('indicators').innerHTML = indicatorsHtml;
+        }
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('show');
+            
+            setTimeout(() => {
+                errorDiv.classList.remove('show');
+            }, 5000);
+        }
+        
+        // Check if backend is running on load
+        window.addEventListener('load', async () => {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    console.log('✅ Backend connected successfully');
+                }
+            } catch (error) {
+                showError('⚠️ Backend not connected. Please start the Flask server on port 5000.');
+            }
+        });
+    </script>
+</body>
+</html>

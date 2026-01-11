@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Stress Monitor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { text-align: center; margin-bottom: 30px; }
+        .monitor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+        .panel { background: rgba(255,255,255,0.1); border-radius: 15px; padding: 20px; }
+        video { width: 100%; border-radius: 10px; background: #000; }
+        .stress-meter { width: 100%; height: 30px; background: #333; border-radius: 15px; margin: 10px 0; }
+        .stress-bar { height: 100%; transition: width 0.3s; border-radius: 15px; }
+        .metric { display: flex; justify-content: space-between; padding: 10px; background: rgba(0,0,0,0.2); margin: 5px 0; }
+        button { background: #00d4ff; color: white; border: none; padding: 15px 30px; border-radius: 10px; cursor: pointer; width: 100%; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Astronaut Real-Time Stress Monitor</h1>
+        <div class="monitor-grid">
+            <div class="panel">
+                <h2>Video Feed</h2>
+                <video id="video" autoplay playsinline></video>
+                <button id="startBtn">Start Monitoring</button>
+            </div>
+            <div class="panel">
+                <h2>Stress Analysis</h2>
+                <div class="metric"><span>Combined Stress:</span><span id="combinedStress">--</span></div>
+                <div class="stress-meter"><div id="stressBar" class="stress-bar"></div></div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
